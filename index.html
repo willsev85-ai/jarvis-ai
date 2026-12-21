@@ -91,11 +91,23 @@ function addMessage(text,type){
 }
 
 function speak(text){
- if(!('speechSynthesis' in window))return;
- speechSynthesis.cancel();
- const utterance=new SpeechSynthesisUtterance(text);
- utterance.rate=0.95;
- speechSynthesis.speak(utterance);
+ if(!('speechSynthesis' in window)){
+  addMessage('Speech output is not supported by this browser.','jarvis');
+  return;
+ }
+
+ window.speechSynthesis.cancel();
+
+ const utterance = new SpeechSynthesisUtterance(text);
+ utterance.lang = 'en-US';
+ utterance.rate = 0.95;
+ utterance.pitch = 1;
+
+ utterance.onerror = function(event){
+  console.log('Speech error:', event.error);
+ };
+
+ window.speechSynthesis.speak(utterance);
 }
 
 function reply(text){
