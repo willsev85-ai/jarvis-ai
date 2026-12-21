@@ -1,0 +1,205 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07111f">
+<title>JARVIS AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#07111f;color:#e5f5ff;font-family:system-ui,sans-serif}
+header{text-align:center;padding:25px 15px 10px}
+h1{letter-spacing:8px;color:#63dfff;font-size:30px;margin:5px}
+.sub{color:#7198ad;font-size:12px;letter-spacing:3px}
+.status{color:#53e5bb;font-size:12px;margin:15px}
+.core{width:180px;height:180px;border:2px solid #40c9ee;
+border-radius:50%;margin:25px auto;display:grid;place-items:center;
+box-shadow:0 0 25px #087da9, inset 0 0 25px #087da955;
+background:radial-gradient(circle,#17456a,#07111f 70%)}
+.core span{font-size:48px;color:#77e8ff}
+button{border:1px solid #2787a9;background:#102c43;color:#d9f8ff;
+padding:13px 18px;border-radius:12px;font-size:14px}
+button:active{background:#176184}
+.controls{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+main{padding:15px;max-width:650px;margin:auto}
+.panel{background:#0c1c2d;border:1px solid #1a3b53;
+border-radius:15px;padding:16px;margin:14px 0}
+#chat{height:230px;overflow-y:auto;font-size:14px;line-height:1.5}
+.msg{padding:10px;margin:8px 0;border-radius:10px;background:#142c40}
+.user{border-left:3px solid #45d7ff}
+.jarvis{border-left:3px solid #50e4ba}
+input{width:100%;padding:14px;background:#071522;color:white;
+border:1px solid #28516a;border-radius:10px;font-size:15px}
+.send{width:100%;margin-top:9px}
+.small{font-size:12px;color:#83a6b9}
+footer{text-align:center;color:#52768b;font-size:11px;padding:20px}
+</style>
+</head>
+<body>
+<header>
+<h1>J.A.R.V.I.S.</h1>
+<div class="sub">PERSONAL ARTIFICIAL INTELLIGENCE</div>
+<div class="status" id="status">● SYSTEM ONLINE</div>
+</header>
+
+<div class="core"><span>◉</span></div>
+
+<div class="controls">
+<button onclick="listen()">🎙 SPEAK</button>
+<button onclick="stopVoice()">■ STOP VOICE</button>
+<button onclick="clearChat()">CLEAR CHAT</button>
+</div>
+
+<main>
+<div class="panel">
+<strong>ASSISTANT CONSOLE</strong>
+<div class="small" id="mode">Local assistant · Online AI not connected yet</div>
+<div id="chat">
+<div class="msg jarvis">JARVIS: Systems initialized. How may I assist you?</div>
+</div>
+</div>
+
+<div class="panel">
+<strong>COMMUNICATION</strong>
+<input id="input" placeholder="Talk to JARVIS or type here..."
+onkeydown="if(event.key==='Enter')send()">
+<button class="send" onclick="send()">SEND MESSAGE</button>
+</div>
+
+<div class="panel">
+<strong>MEMORY SYSTEM</strong>
+<p class="small">Your local notes are saved on this device.</p>
+<input id="memory" placeholder="Add something for JARVIS to remember">
+<button class="send" onclick="saveMemory()">SAVE MEMORY</button>
+<div id="memoryList" class="small"></div>
+</div>
+</main>
+
+<footer>JARVIS AI · PERSONAL EDITION · BUILD 001</footer>
+
+<script>
+const chat=document.getElementById('chat');
+const input=document.getElementById('input');
+
+function addMessage(text,type){
+ const div=document.createElement('div');
+ div.className='msg '+type;
+ div.textContent=(type==='user'?'YOU: ':'JARVIS: ')+text;
+ chat.appendChild(div);
+ chat.scrollTop=chat.scrollHeight;
+}
+
+function speak(text){
+ if(!('speechSynthesis' in window))return;
+ speechSynthesis.cancel();
+ const utterance=new SpeechSynthesisUtterance(text);
+ utterance.rate=0.95;
+ speechSynthesis.speak(utterance);
+}
+
+function reply(text){
+ addMessage(text,'jarvis');
+ speak(text);
+}
+
+function send(){
+ const text=input.value.trim();
+ if(!text)return;
+ input.value='';
+ addMessage(text,'user');
+ processCommand(text);
+}
+
+function processCommand(text){
+ const q=text.toLowerCase();
+
+ if(q.includes('hello')||q.includes('hey jarvis')){
+ reply('Hello. I am online and ready to assist you.');
+ }
+ else if(q.includes('your name')){
+ reply('I am JARVIS, your personal AI assistant.');
+ }
+ else if(q.includes('time')){
+ reply('The current time is '+new Date().toLocaleTimeString());
+ }
+ else if(q.includes('date')){
+ reply('Today is '+new Date().toLocaleDateString());
+ }
+ else if(q.includes('search')){
+ const term=text.replace(/search/i,'').trim();
+ if(term){
+ reply('Opening an online search for '+term);
+ window.open('https://www.google.com/search?q='+encodeURIComponent(term),'_blank');
+ }else reply('What would you like me to search for?');
+ }
+ else if(q.includes('remember')){
+ const note=text.replace(/remember/i,'').trim();
+ if(note){saveNote(note);reply('I have saved that in local memory.');}
+ else reply('Tell me what you want me to remember.');
+ }
+ else if(q.includes('what do you remember')){
+ const notes=getNotes();
+ reply(notes.length?'Your saved notes are: '+notes.join('. '):'Your memory is currently empty.');
+ }
+ else if(q.includes('help')){
+ reply('I can tell you the date and time, save memories, and open web searches. My advanced AI brain will be connected in a later build.');
+ }
+ else{
+ reply('I have received your request. My advanced AI connection has not been configured yet. I can currently handle basic local commands.');
+ }
+}
+
+let recognition;
+function listen(){
+ const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!Speech){
+ reply('Voice recognition is not available in this browser. Please type your message instead.');
+ return;
+ }
+ recognition=new Speech();
+ recognition.lang='en-US';
+ recognition.interimResults=false;
+ recognition.onstart=()=>document.getElementById('status').textContent='● LISTENING';
+ recognition.onend=()=>document.getElementById('status').textContent='● SYSTEM ONLINE';
+ recognition.onerror=()=>document.getElementById('status').textContent='● VOICE UNAVAILABLE';
+ recognition.onresult=e=>{
+ input.value=e.results[0][0].transcript;
+ send();
+ };
+ recognition.start();
+}
+
+function stopVoice(){
+ if(recognition)recognition.stop();
+ speechSynthesis.cancel();
+}
+
+function getNotes(){
+ try{return JSON.parse(localStorage.getItem('jarvisMemory')||'[]')}
+ catch(e){return []}
+}
+function saveNote(note){
+ const notes=getNotes();
+ notes.push(note);
+ localStorage.setItem('jarvisMemory',JSON.stringify(notes));
+ renderMemory();
+}
+function saveMemory(){
+ const value=document.getElementById('memory').value.trim();
+ if(!value)return;
+ saveNote(value);
+ document.getElementById('memory').value='';
+}
+function renderMemory(){
+ document.getElementById('memoryList').textContent=
+ getNotes().map((n,i)=>(i+1)+'. '+n).join(' | ')||'No saved memories yet.';
+}
+function clearChat(){
+ chat.innerHTML='';
+ addMessage('Conversation cleared. I am ready.','jarvis');
+}
+renderMemory();
+</script>
+</body>
+</html>
