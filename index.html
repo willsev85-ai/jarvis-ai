@@ -146,8 +146,8 @@ async function send(){
   reply(data.reply);
 
  } catch(error) {
-  processCommand(text);
- }
+  reply('ONLINE AI ERROR: ' + error.message);
+}
 }
 
 
