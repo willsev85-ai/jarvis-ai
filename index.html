@@ -150,25 +150,64 @@ function processCommand(text){
  }
 }
 
+
 let recognition;
+
 function listen(){
- const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!Speech){
- reply('Voice recognition is not available in this browser. Please type your message instead.');
- return;
+ const SpeechAPI=window.SpeechRecognition||window.webkitSpeechRecognition;
+ const status=document.getElementById('status');
+
+ if(!window.isSecureContext){
+  status.textContent='● SECURE CONNECTION REQUIRED';
+  return;
  }
- recognition=new Speech();
- recognition.lang='en-US';
- recognition.interimResults=false;
- recognition.onstart=()=>document.getElementById('status').textContent='● LISTENING';
- recognition.onend=()=>document.getElementById('status').textContent='● SYSTEM ONLINE';
- recognition.onerror=()=>document.getElementById('status').textContent='● VOICE UNAVAILABLE';
- recognition.onresult=e=>{
- input.value=e.results[0][0].transcript;
- send();
- };
- recognition.start();
+
+ if(!SpeechAPI){
+  status.textContent='● SPEECH RECOGNITION UNSUPPORTED';
+  addMessage('This browser does not support voice recognition. Please type your message.','jarvis');
+  return;
+ }
+
+ try{
+  if(recognition){
+   try{recognition.abort();}catch(e){}
+  }
+
+  recognition=new SpeechAPI();
+  recognition.lang='en-US';
+  recognition.interimResults=false;
+  recognition.continuous=false;
+  recognition.maxAlternatives=1;
+
+  recognition.onstart=()=>{
+   status.textContent='● LISTENING';
+  };
+
+  recognition.onresult=(event)=>{
+   const transcript=event.results[0][0].transcript;
+   input.value=transcript;
+   send();
+  };
+
+  recognition.onerror=(event)=>{
+   status.textContent='● VOICE ERROR: '+event.error;
+   addMessage('Voice recognition error: '+event.error+'. You can still type messages.','jarvis');
+  };
+
+  recognition.onend=()=>{
+   if(status.textContent==='● LISTENING'){
+    status.textContent='● SYSTEM ONLINE';
+   }
+  };
+
+  recognition.start();
+
+ }catch(error){
+  status.textContent='● VOICE START FAILED';
+  addMessage('Could not start voice recognition: '+error.message,'jarvis');
+ }
 }
+
 
 function stopVoice(){
  if(recognition)recognition.stop();
